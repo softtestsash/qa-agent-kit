@@ -1,0 +1,12 @@
+{
+  "name": "qa-agent-kit",
+  "owner": { "name": "qa-agent-kit contributors" },
+  "description": "QA engineering kit for Claude Code.",
+  "plugins": [
+    {
+      "name": "qa-agent-kit",
+      "source": "./",
+      "description": "Test-authoring standards, a guarded browser QA agent and a project setup wizard."
+    }
+  ]
+}
