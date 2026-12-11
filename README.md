@@ -24,7 +24,7 @@ The browser agent always uses `playwright-cli`, whatever your automation framewo
 ## Install
 
 ```text
-/plugin marketplace add <owner>/qa-agent-kit
+/plugin marketplace add softtestsash/qa-agent-kit
 /plugin install qa-agent-kit@qa-agent-kit
 ```
 
