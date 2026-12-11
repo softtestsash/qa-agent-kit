@@ -81,8 +81,16 @@ chain with `return this`, match them.
 // <helpersDir>/auth.commands.ts
 Cypress.Commands.add('login', (role: Role = 'admin') => {
   cy.session(role, () => {
-    // read credentials from the project's env (cy.env() on recent Cypress, Cypress.env() on older)
-    cy.request({ method: 'POST', url: '/api/login', body: credentialsFor(role), log: false });
+    // Secrets come from cy.env() (Cypress 15.10+): it yields only the keys asked for and logs
+    // names, never values. Cypress.env() was removed in Cypress 16.
+    cy.env([`${role}username`, `${role}password`]).then((env) => {
+      cy.request({
+        method: 'POST',
+        url: '/api/login',
+        body: { username: env[`${role}username`], password: env[`${role}password`] },
+        log: false,
+      });
+    });
   }, { validate: () => cy.request('/api/me').its('status').should('eq', 200) });
 });
 
@@ -127,14 +135,29 @@ afterEach(function () {
   storage between tests. If the project turned it off, every test must still set up its own state.
 - Fixtures: `cy.fixture<ErrorMessages>('error-messages').then((m) => …)` inside a hook, typed.
 
+## Environment values: secrets vs public config
+
+Since Cypress 15.10 there are two channels, and Cypress 16 removed the old `Cypress.env()`:
+
+| Kind | Set with | Read with |
+| ---- | -------- | --------- |
+| Secrets (passwords, tokens, API keys) | `--env` / `-e`, `CYPRESS_*` variables, `cypress.env.json`, config `env` | `cy.env(['key', …])`, which is async, yields only the requested keys and never logs values |
+| Public, non-sensitive config (feature flags, run IDs, grep options) | `--expose` / `-x`, config `expose` | `Cypress.expose('key')`, which is synchronous and readable anywhere in the browser |
+
+Never put a secret in `expose`: it is readable in the browser. When migrating a pre-16 suite,
+every `Cypress.env()` call becomes `cy.env()` for secrets or `Cypress.expose()` for public
+values.
+
 ## Tags (`@cypress/grep`)
 
 ```ts
 it('should create a project', { tags: ['@smoke'] }, () => { … });
 ```
 
-- Run a tag: `npx cypress run --env grepTags=@smoke,grepFilterSpecs=true` (newer Cypress versions
-  use `--expose` in place of `--env` for non-secret values; follow the project's scripts).
+- Run a tag: `npx cypress run --expose grepTags=@smoke,grepFilterSpecs=true`. Current
+  `@cypress/grep` reads its options through `Cypress.expose()`, so they go in `--expose` (`-x`) or
+  the config's `expose` block. On Cypress older than 15.10 it was `--env`; follow the project's
+  scripts.
 - Exclude one: `grepTags=-@regression`.
 - With `grepFilterSpecs=true`, specs are filtered by static analysis that does **not** pass a
   `describe`'s tags down to its `it`s. Put filter tags on each `it`, or the spec silently drops out.

@@ -46,3 +46,7 @@ Then, in your project:
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The one rule: product facts go in the profile, never in a
 skill.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
