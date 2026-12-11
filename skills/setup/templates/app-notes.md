@@ -16,6 +16,16 @@ fill yet keeps its prompt.
 | ---- | ----- | ----------------------------- |
 | <e.g. Workspace> | <a customer's account> | <`organisation`, `/api/orgs`> |
 
+## Core flows
+
+The flows where a defect costs the most: money, data integrity, permissions and tenant isolation,
+consent and personal data, anything sent outside the product. `qa-plan` treats a change that
+touches one of these as higher risk, and asks the domain questions listed here.
+
+| Flow | Why it hurts when it breaks | Questions to ask of any change touching it |
+| ---- | --------------------------- | ------------------------------------------ |
+| <e.g. Checkout> | <customers charged wrongly> | <Which currencies? What happens to orders in flight?> |
+
 ## Roles
 
 The `auth.roles` in profile.json, and what each can see and change. Note which roles don't exist

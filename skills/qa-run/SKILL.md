@@ -36,15 +36,17 @@ People won't use the argument syntax. Infer the task from what they say:
 
 - **source:** a ticket (read it with the connector for `tracker.kind`: Atlassian tools for Jira,
   `gh issue view` for GitHub, the Linear connector if there is one), a docs page, a PR
-  (`gh pr view <n> --repo <repo>` for the description, state and linked ticket), a local file, or
-  scenarios/charters already in this conversation.
+  (`gh pr view <n> --repo <repo>` for the description, state and linked ticket), a local file,
+  scenarios/charters already in this conversation, or a `qa-plans/<…>/` folder from
+  `/qa-agent-kit:qa-plan` (`test-scenarios.md` for execute, `exploratory-test-charters.md` for
+  explore). With a plan folder, put the plan folder path in the brief's Source row too.
 - **environment:** `--env` or named in the request. It must be in the profile's environments and
   not in a forbidden group (`environments.forbiddenGroups`). If it's forbidden, refuse; there is
   no override. If none was named and the profile has `environments.default`, propose that one.
   One environment per run: "on STAGING-1 and STAGING-2" is two runs with two briefs.
 - If the user has only a ticket and no scenarios or charter, don't write test steps yourself for
-  `execute`: offer to write scenarios or a charter first (with a scenario/charter skill if one is
-  installed), or run it as `verify` / `repro` if the ticket is a bug.
+  `execute`: offer to write them first with `/qa-agent-kit:qa-plan`, or run it as `verify` /
+  `repro` if the ticket is a bug.
 - Ask only for what you can't infer: the environment if there's no default, and the mode if the
   request fits two.
 
@@ -103,7 +105,13 @@ non-default role, to find out now whether that user exists on this environment.
 5. If the source contains several charters, ask which one(s) to run. One charter per agent. List
    them with their `AGENT` labels so the user can see the suggested ones.
 6. Put anything the agent would need and the source doesn't say (role, precondition, expected
-   result) under the brief's "Open questions".
+   result) under the brief's "Open questions". From a `qa-plan` folder, copy every open question
+   that affects the selected items, with its ID and the default the document assumed, and keep
+   the `(assumed: Qn)` markers on expected results. The agent records what it sees for those and
+   reports them as "Needs investigation (open question Qn)" rather than Pass or Fail. Keep the
+   source's item IDs (TS-4 stays TS-4, not S4), so results trace back to the plan. Questions
+   the plan's Decisions answered are not open. They are the source of that expected result, so
+   cite them.
 7. Show the user the brief once: the path, a 5-line summary, the open questions, and the data it
    will create. Get a go-ahead before launching. Ask everything in this one message.
 

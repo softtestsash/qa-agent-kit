@@ -1,6 +1,6 @@
 {
   "name": "qa-agent-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "QA engineering kit for Claude Code: UI test-authoring standards (Cypress or Playwright), a guarded browser QA agent (execute, explore, verify, repro) driven by playwright-cli, and a setup wizard that tailors both to your project.",
   "author": {
     "name": "qa-agent-kit contributors"

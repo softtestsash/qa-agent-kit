@@ -5,6 +5,10 @@ A Claude Code plugin for QA engineers. It gives Claude:
 - **`test-authoring`**: standards for writing and refactoring UI automation (page objects,
   selector priority, no hard waits, independent tests, factories over hard-coded data), with a
   framework pack for **Cypress** or **Playwright Test**.
+- **`qa-plan`**: analyses a ticket, PR or text, judges risk, decides how deep testing should go,
+  and writes `test-plan.md`, `test-scenarios.md` and `exploratory-test-charters.md` that the
+  browser agent can run. It asks you only the few questions that decide an expected result,
+  and says what it will assume if you don't answer.
 - **`qa-run`** plus the **`qa-tester`** agent: a QA engineer that tests a deployed staging
   environment in a real browser (driven by [`playwright-cli`](https://www.npmjs.com/package/@playwright/cli)),
   in one of four modes (**execute** scripted scenarios, **explore** a time-boxed charter,

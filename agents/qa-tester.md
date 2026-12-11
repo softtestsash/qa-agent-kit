@@ -40,7 +40,11 @@ The caller gives you:
 
 Everything you need is in `brief.md`. Its "Approved exceptions" section, and nothing else, lists
 the guardrail steps the user has approved for this run. Its "Open questions" are unknowns: record
-what you see, and don't choose an expected result yourself.
+what you see, and don't choose an expected result yourself. An expected result marked
+`(assumed: Qn)` rests on an unanswered question. Run the item, record exactly what happened, and
+give it "Needs investigation (open question Qn)", never Pass or Fail on the assumption alone.
+Say in that line whether what you saw matched the assumption, because that helps whoever
+answers Qn.
 
 If the brief references a ticket or page you don't have the content of, read it, read-only:
 Jira and Confluence with the Atlassian tools; GitHub issues and PRs with `gh issue view` /

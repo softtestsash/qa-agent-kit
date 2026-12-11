@@ -22,6 +22,7 @@
     a dev action such as lowering a limit, a flag change)
   - **flaky:** failed, then passed on a retry (or the reverse); record both attempts
 - Scenarios that couldn't run because an earlier one failed: **Needs investigation (blocked by Sn)**.
+- Scenarios whose expected result is marked `(assumed: Qn)`: **Needs investigation (open question Qn)**, with what you saw and whether it matched the assumption.
 
 ## Summary
 
@@ -38,7 +39,7 @@ column with the earlier verdict.
 
 | ID  | Scenario | Priority | Verdict                                                          | Reason (if not Pass) | Evidence                   |
 | --- | -------- | -------- | ---------------------------------------------------------------- | -------------------- | -------------------------- |
-| S1  | <title>  | P0       | Pass / Fail / Needs investigation (env/data \| blocked \| flaky) | <one line>           | [01](screenshots/01-….png) |
+| S1  | <title>  | P0       | Pass / Fail / Needs investigation (env/data \| blocked \| flaky \| open question Qn) | <one line>           | [01](screenshots/01-….png) |
 
 ## Details
 

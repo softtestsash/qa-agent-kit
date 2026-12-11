@@ -76,7 +76,7 @@ Show the user a summary of what you're about to write, then write:
    not used). Validate it by running `node "${CLAUDE_PLUGIN_ROOT}/scripts/lib/profile.js" --validate`
    from the project root.
 2. `.qa-kit/app-notes.md` from `${CLAUDE_SKILL_DIR}/templates/app-notes.md`. Fill in what you
-   learned (domain words, roles and what each can do, key entities and their states, where the
+   learned (domain words, core flows and what breaks when they fail, roles and what each can do, key entities and their states, where the
    API lives, known slow or asynchronous work, UI library quirks). Leave the template's prompts
    in any section you couldn't fill, so the team can finish them.
 3. `.qa-kit/known-issues.md` from `${CLAUDE_SKILL_DIR}/templates/known-issues.md`. Leave it empty
@@ -90,7 +90,7 @@ Show the user a summary of what you're about to write, then write:
 6. The CLAUDE.md block: insert or replace everything between `<!-- qa-agent-kit:start -->` and
    `<!-- qa-agent-kit:end -->` with `${CLAUDE_SKILL_DIR}/templates/claude-md-block.md`, filled in.
    Create CLAUDE.md if there isn't one. Never touch text outside the markers.
-7. `.gitignore`: add `qa-runs/`, `.qa-kit/.auth/` and `.playwright-cli/` if they're missing.
+7. `.gitignore`: add `qa-runs/`, `qa-plans/`, `.qa-kit/.auth/` and `.playwright-cli/` if they're missing.
 
 ## 5. Install what the agent needs
 
