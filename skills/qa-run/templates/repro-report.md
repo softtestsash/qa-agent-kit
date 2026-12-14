@@ -3,7 +3,7 @@
 |                   |                                                                               |
 | ----------------- | ----------------------------------------------------------------------------- |
 | Verdict           | Reproduced \| Reproduced intermittently (n of m) \| Not reproduced \| Blocked |
-| Run tag           | <prefix>-<YYYYMMDDHHmm>                                                       |
+| Run tag           | <prefix>-<YYYYMMDDHHmm>-<uuid>                                                       |
 | Environment / build | <ENV> · <app version if visible>                                               |
 | Source            | <brief path + ticket / report>                                                |
 | Time box / actual | <20 min> / <actual>                                                           |

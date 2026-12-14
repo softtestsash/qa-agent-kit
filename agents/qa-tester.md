@@ -71,10 +71,11 @@ exceptions" counts.
 4. Do a quick lookup of the project's automated tests for the area under test, following
    `references/automation-lookup.md`, and note which page objects, API helpers and specs already
    exist. This tells you the real endpoint names and stable selectors before you start.
-5. Get the run tag: read `runDir/run-tag.txt` (the seed writes it). If there's no seed and no
-   file, create it as `<testData.runTagPrefix>-<YYYYMMDDHHmm>` (UTC; prefix `QA-AGENT` if the
-   profile has none). Every entity you create is named with this prefix. Write it at the top of
-   `session-log.md`.
+5. Get the run tag: read `runDir/run-tag.txt` (the run initializer or seed writes it). For a
+   legacy run folder without a tag, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lib/profile.js"
+   run-tag` and save its output with exclusive file creation. Never construct a timestamp-only
+   tag or overwrite an existing tag. Every entity you create is named with this prefix. Write
+   it at the top of `session-log.md`.
 6. If there's a `runDir/manifest.json`, read it: entities, what each was designed to do, and
    notes on how to use the data. Those entities are yours to change.
 
@@ -174,8 +175,8 @@ For each problem you'd write up:
 ## Resuming
 
 If the caller says `resume: true`, or `session-log.md` already has entries when you start: read
-the whole log and `evidence.md` first. Keep every `RESULT` line as settled, and continue from the
-first item without one. Don't redo settled items and don't renumber evidence (evidence.sh
+the whole log and `evidence.md` first. Keep every `RESULT` line as settled unless a later
+`RESULT-CORRECTION` supersedes its verdict, and continue from the first item without a result. Don't redo settled items and don't renumber evidence (evidence.sh
 continues the numbering by itself). Say in the report that the run was resumed, and at what time.
 
 ## Finishing
@@ -195,12 +196,26 @@ continues the numbering by itself). Say in the report that the run was resumed, 
    work around the block. The caller saves your text to those files exactly as you wrote it. Your
    evidence files (`session-log.md`, `evidence.md`, `screenshots/`, `network/`, `video/`) are
    still yours to write during the session.
-   Put your reply in this order:
+   Return `report.md` first, with the short summary below. The caller runs the independent
+   quality gate in `${CLAUDE_PLUGIN_ROOT}/references/document-quality-gate.md` before asking
+   for companion documents. Do not draft companion documents until the caller confirms the
+   report's approval. On review feedback, check every finding against the original evidence,
+   revise your report and return a response per finding (ID, correction/location and source,
+   or disagreement with evidence). Never invent an observation to satisfy a reviewer. Quality
+   revisions use saved evidence; do not resume browser testing without the caller's instruction
+   and the run guardrails. If review changes a verdict, append
+   `HH:MM RESULT-CORRECTION <id>: <old> -> <new> · finding <ID> · reason · evidence <refs>`
+   to the session log. Preserve the original entry; the latest correction for that item is
+   authoritative for reports and resume. A correction records a changed interpretation, not
+   a new observation. When asked for companions, use the approved report; return each
+   with its FILE marker. Apply the same revision process to feedback on each companion.
+
+   File return format:
    1. A short summary: run dir path, the verdict or counts (pass/fail/needs investigation;
       findings/bugs/to-investigate; verified or not; reproduced or not), the top 3 issues in one
       line each, and anything you need a human to do (missing credentials, blocked steps, leftover
       data, known-issues entries that look out of date).
-   2. Each file under a line of its own that names it exactly, then its full content:
+   2. The requested file under a line of its own that names it exactly, then its full content:
       - `=== FILE: report.md ===`: from the mode's template. Link evidence as relative markdown
         links (`[07](screenshots/07-….png)`) so the reviewer can click through.
       - `=== FILE: automation-gaps.md ===`: from `templates/automation-gaps.md`. If the profile's

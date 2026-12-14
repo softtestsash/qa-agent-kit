@@ -56,7 +56,7 @@ KIT="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(node "$KIT/lib/profile.js" root)"
 cd "$ROOT"
 [[ -d "$RUN_DIR" ]] || { echo "evidence: no such run dir: $RUN_DIR" >&2; exit 1; }
-[[ "$RUN_DIR" == qa-runs/* ]] || { echo "evidence: run dir must be under qa-runs/ (got $RUN_DIR)" >&2; exit 1; }
+node "$KIT/lib/run-path.js" "$RUN_DIR"
 
 SLUG="$(printf '%s' "$RAW_SLUG" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-60)"
 [[ -n "$SLUG" ]] || { echo "evidence: slug is empty after cleaning" >&2; exit 1; }

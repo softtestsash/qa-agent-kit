@@ -17,11 +17,21 @@ your own product's names, hosts, ticket prefixes and people before your first PR
 ```bash
 git clone <this repo> && cd qa-agent-kit
 claude --plugin-dir .            # in a project that has .qa-kit/; /reload-plugins after edits
-claude plugin validate . --strict
+npm run check                   # offline; built-in Node test runner, no npm install needed
+npm run validate:plugin         # validates both manifests; requires Claude Code
 ```
 
 Or add it as a local marketplace (`/plugin marketplace add /path/to/qa-agent-kit`). Edits then
 apply at the next `/reload-plugins` with no version bump.
+
+Tests create disposable projects under the OS temporary directory and remove them afterward.
+Fault-injecting adapters only write local fixture data; tests never need staging credentials.
+The offline reference project is also tested as a complete script lifecycle. Browser sessions,
+model decisions and tracker publishing are outside these offline tests.
+
+CI covers Node 18/20/22/24 on Linux and Node 24 on macOS. A separate job validates both manifests
+with pinned Claude Code 2.1.301. Add a regression test whenever a script or safety rule changes;
+keep the skill instructions, profile contract and scripts in agreement.
 
 ## What makes a good change
 

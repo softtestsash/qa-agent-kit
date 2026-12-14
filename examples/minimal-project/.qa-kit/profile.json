@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "app": { "name": "Offline example", "apiPathPrefix": "/api/" },
+  "environments": {
+    "list": [
+      { "name": "LOCAL", "group": "LOCAL", "baseUrl": "http://127.0.0.1:3000/" },
+      { "name": "PROD", "group": "PROD", "baseUrl": "https://app.example.test/" }
+    ],
+    "forbiddenGroups": ["PROD"],
+    "default": "LOCAL"
+  },
+  "auth": {
+    "credentials": { "source": "env", "usernameKey": "QA_{ROLE}_USERNAME", "passwordKey": "QA_{ROLE}_PASSWORD" },
+    "login": { "method": "api", "api": { "path": "/api/login", "contentType": "json" } },
+    "roles": ["admin"]
+  },
+  "testData": { "runTagPrefix": "QA-EXAMPLE", "emailPattern": "qa+{unique}@example.test" },
+  "automation": { "framework": "none" },
+  "seed": {
+    "command": "node .qa-kit/adapters/seed.cjs",
+    "recipes": { "widgets": "Offline example widgets stored in the run folder" }
+  },
+  "tracker": { "kind": "none" },
+  "docs": { "kind": "markdown" }
+}

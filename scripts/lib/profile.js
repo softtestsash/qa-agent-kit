@@ -12,9 +12,11 @@
 //   node profile.js get <dotted.path>    one value (JSON for objects, plain for strings)
 //   node profile.js env <name>           "<NAME> <GROUP> <baseUrl>", refuses forbidden groups
 //   node profile.js noise-regex          ERE matching third-party hosts to leave out of evidence
-//   node profile.js run-tag              a fresh run tag, e.g. QA-AGENT-202612101530 (UTC)
+//   node profile.js run-tag              a fresh run tag, e.g. QA-AGENT-202612101530-<uuid> (UTC)
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('crypto');
+const { validate, environmentErrors, forbiddenGroupErrors } = require('./profile-validation');
 
 const PROFILE_REL = path.join('.qa-kit', 'profile.json');
 
@@ -79,89 +81,6 @@ function load(start) {
   return { root, profile };
 }
 
-/** Checks the profile. Returns { errors, warnings }; never includes a credential value. */
-function validate(p, root) {
-  const problems = [];
-  const warnings = [];
-  const oneOf = (dotted, allowed, required) => {
-    const v = get(p, dotted);
-    if (v === undefined || v === null) {
-      if (required) problems.push(`${dotted} is missing (one of ${allowed.join(', ')})`);
-    } else if (!allowed.includes(v)) {
-      problems.push(`${dotted} is "${v}"; expected one of ${allowed.join(', ')}`);
-    }
-  };
-  if (p.schemaVersion !== 1)
-    problems.push(`schemaVersion must be 1 (got ${p.schemaVersion})`);
-  if (!get(p, 'app.name')) problems.push('app.name is missing');
-
-  const envs = get(p, 'environments');
-  if (!envs) problems.push('environments is missing');
-  else {
-    if (!envs.file && !Array.isArray(envs.list))
-      problems.push('environments needs "file" or a "list"');
-    if (!Array.isArray(envs.forbiddenGroups))
-      problems.push('environments.forbiddenGroups must be a list, e.g. ["PROD"]');
-    else if (envs.forbiddenGroups.length === 0)
-      warnings.push(
-        'environments.forbiddenGroups is empty: nothing stops the agent running against production. Name your production group(s).'
-      );
-    if (envs.file && !fs.existsSync(path.join(root, envs.file)))
-      problems.push(`environments.file not found: ${envs.file}`);
-  }
-
-  const source = get(p, 'auth.credentials.source');
-  if (!['json-file', 'env', 'dotenv'].includes(source))
-    problems.push('auth.credentials.source must be json-file, dotenv or env');
-  if (!get(p, 'auth.credentials.usernameKey') || !get(p, 'auth.credentials.passwordKey'))
-    problems.push('auth.credentials.usernameKey and passwordKey are required');
-  const method = get(p, 'auth.login.method');
-  if (!['form', 'api', 'custom'].includes(method))
-    problems.push('auth.login.method must be form, api or custom');
-  if (method === 'form' && !Array.isArray(get(p, 'auth.login.form.steps')))
-    problems.push('auth.login.form.steps is required for method "form"');
-  if (method === 'api' && !get(p, 'auth.login.api.path'))
-    problems.push('auth.login.api.path is required for method "api"');
-  if (method === 'custom') {
-    const c = get(p, 'auth.login.custom');
-    if (!c) problems.push('auth.login.custom (path to the adapter) is required');
-    else if (!fs.existsSync(path.join(root, c)))
-      problems.push(`login adapter not found: ${c}`);
-  }
-  const rup = get(p, 'auth.runUserPassword');
-  if (rup && !fs.existsSync(path.join(root, rup)))
-    problems.push(`auth.runUserPassword adapter not found: ${rup}`);
-
-  // The default environment must exist and must not be forbidden.
-  if (envs && (envs.file || Array.isArray(envs.list)) && problems.length === 0) {
-    try {
-      const list = environments(p, root);
-      list.forEach((e, i) => {
-        if (!e.name || !e.baseUrl) problems.push(`environment #${i + 1} needs a name and a baseUrl`);
-      });
-      if (envs.default) {
-        const d = list.find((e) => String(e.name).toUpperCase() === String(envs.default).toUpperCase());
-        if (!d) problems.push(`environments.default "${envs.default}" is not in the environment list`);
-        else if (Array.isArray(envs.forbiddenGroups) && isForbidden(p, d))
-          problems.push(`environments.default "${d.name}" is in forbidden group ${d.group}`);
-      }
-    } catch (err) {
-      problems.push(err.message);
-    }
-  }
-
-  oneOf('automation.framework', ['cypress', 'playwright', 'none'], false);
-  oneOf('tracker.kind', ['jira', 'github', 'linear', 'none'], false);
-  oneOf('docs.kind', ['confluence', 'github', 'notion', 'markdown', 'none'], false);
-  const seedCmd = get(p, 'seed.command');
-  if (seedCmd) {
-    const first = String(seedCmd).trim().split(/\s+/)[0];
-    if ((first.startsWith('.') || first.includes('/')) && !fs.existsSync(path.join(root, first)))
-      problems.push(`seed.command points at ${first}, which does not exist`);
-  }
-  return { errors: problems, warnings };
-}
-
 /** Every environment, from the inline list or the file. */
 function environments(profile, root) {
   const envs = profile.environments;
@@ -173,8 +92,9 @@ function environments(profile, root) {
 }
 
 function isForbidden(profile, env) {
-  const groups = (profile.environments.forbiddenGroups || []).map((g) => String(g).toUpperCase());
-  return groups.includes(String(env.group || '').toUpperCase());
+  const groups = profile.environments?.forbiddenGroups;
+  if (forbiddenGroupErrors(groups).length || !env || typeof env.group !== 'string' || !env.group.trim()) return true;
+  return groups.some((g) => g.toUpperCase() === env.group.toUpperCase());
 }
 
 /**
@@ -184,6 +104,8 @@ function isForbidden(profile, env) {
 function resolveEnv(profile, root, name) {
   if (!name) fail('an environment name is required');
   const list = environments(profile, root);
+  const problems = [...forbiddenGroupErrors(profile.environments.forbiddenGroups), ...environmentErrors(list)];
+  if (problems.length) fail(problems.join('; '));
   const env = list.find((e) => String(e.name).toUpperCase() === String(name).toUpperCase());
   if (!env) {
     const known = list
@@ -298,13 +220,12 @@ function noiseRegex(profile) {
   return all.length ? all.map(escapeRe).join('|') : 'a^';
 }
 
-function runTag(profile) {
+function runTag(profile, d = new Date()) {
   const prefix = get(profile, 'testData.runTagPrefix') || 'QA-AGENT';
-  const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   return `${prefix}-${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(
     d.getUTCHours()
-  )}${pad(d.getUTCMinutes())}`;
+  )}${pad(d.getUTCMinutes())}-${randomUUID()}`;
 }
 
 /** require() that resolves from the project, so the kit uses the project's Playwright. */

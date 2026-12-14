@@ -21,6 +21,14 @@ docs tool, automation framework), `.qa-kit/app-notes.md` (domain words, roles, q
 `.qa-kit/known-issues.md` (noise and filed bugs). Read the profile and app notes before building a
 brief. If there is no profile, stop and offer the `setup` skill.
 
+## Document quality gates
+
+Read `${CLAUDE_PLUGIN_ROOT}/references/document-quality-gate.md`. You are the reporting agent;
+`qa-tester` authors run documents, and a separate reviewer through the gate's host adapter reviews
+against sources and evidence. Feed findings back to the author, re-review revisions, then
+validate and record approval before the next document or handoff. Imported plans, scenarios
+and charters need current approval before use; missing review records are not implicit approval.
+
 ## 1. Work out what's being asked
 
 People won't use the argument syntax. Infer the task from what they say:
@@ -80,7 +88,10 @@ non-default role, to find out now whether that user exists on this environment.
 
 ## 3. Build the brief
 
-1. Create `qa-runs/<YYYY-MM-DD>-<slug>/` (`qa-runs/` is gitignored; doctor checks).
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/run-init.js" <slug>`. Use the returned path as
+   `runDir` throughout the run. It reserves a fresh `qa-runs/<date>-<slug>-<unique>/` folder
+   and writes a unique `run-tag.txt`. Never use `mkdir -p` to reuse a prior run's folder.
+   (`qa-runs/` is gitignored; doctor checks.)
 2. Fetch the source content. For a docs page, note its lifecycle state (one of the profile's
    `docs.lifecycleLabels`, e.g. draft / proposal / deprecated / current). If the plan is not
    current, say so in the brief. For `verify`, read the ticket, its comments and the PR: the
@@ -112,7 +123,10 @@ non-default role, to find out now whether that user exists on this environment.
    source's item IDs (TS-4 stays TS-4, not S4), so results trace back to the plan. Questions
    the plan's Decisions answered are not open. They are the source of that expected result, so
    cite them.
-7. Show the user the brief once: the path, a 5-line summary, the open questions, and the data it
+7. Complete the brief's quality gate against the source documents, profile and guardrails.
+   On REVISE, correct the brief and have the separate reviewer recheck it. Only your recorded
+   approval permits seeding or launch; a HELD brief stops those steps. Then show the user the
+   brief once: the path, a 5-line summary, the open questions, and the data it
    will create. Get a go-ahead before launching. Ask everything in this one message.
 
 ## 4. Seed (if the brief needs data)
@@ -142,6 +156,9 @@ stop.
 
 ## 5. Launch the agent
 
+Confirm the brief and its dependencies still match their approved hashes. If approvals,
+answers or seed details changed the brief, review it again before launch.
+
 Invoke the `qa-agent-kit:qa-tester` subagent (the plugin namespaces it; plain `qa-tester` if the project copied the agent into `.claude/agents/`) with:
 
 ```
@@ -166,40 +183,48 @@ notifications.
 ## 6. Review and hand back
 
 If the agent reports a step as **blocked: needs approval**, show the user exactly what it wants
-to do. If they approve, add the approval to the brief's "Approved exceptions" and continue the
-agent with SendMessage ("the user approved: <the entry>"). A new agent would start the run over.
+to do. If they approve, add the approval to the brief's "Approved exceptions", re-review the changed
+brief and record fresh reporting-agent approval before continuing the agent with SendMessage
+("the user approved: <the entry>; updated brief quality approval: <path>"). The agent remains
+paused if that gate holds. A new agent would start the run over.
 If they say no, leave the step under "Not tested".
 
 When the agent returns:
 
-1. Save its write-up. The harness won't let the subagent write report files, so it returns them
-   as text, each under a `=== FILE: <path> ===` marker. Write every section to `runDir/<path>`
-   (`report.md`, `automation-gaps.md`, `bugs/NN-<slug>.md`, and `ticket-comment.md` in
-   verify/repro mode) exactly as written. If the reply is missing a file, ask the agent for it
-   with SendMessage; don't write it yourself.
-2. Check the report against the evidence before the user sees it:
-   - every Fail, bug and "Verified"/"Reproduced" verdict: open the screenshot or network file it
-     cites and confirm it shows what the report says;
-   - two or three Passes picked at random, the same way;
-   - every scenario, check or charter area in the brief appears in the report, as a result or
-     under "Not tested";
-   - `session-log.md` has a `RESULT` line for each verdict.
+1. Save the returned `=== FILE: report.md ===` text exactly as written to `runDir/report.md`.
+   The tester returns the main report first and waits for review before authoring dependent
+   documents. If it is missing, ask with SendMessage; don't invent the tester's observations.
+2. Gate `report.md` with the separate reviewer through the resolved host adapter. Give it the original
+   sources, approved brief, session log, evidence index and actual screenshots/network files.
+   It checks every Fail, bug and Verified/Reproduced verdict, two or three sampled Passes,
+   coverage of brief IDs, verdict totals and RESULT lines. Save the review; feed every blocking
+   finding back to `qa-tester` with SendMessage for a revised report and finding responses.
+   Re-review revisions, then independently check the final review and corrections before
+   recording reporting-agent approval. Do not merely warn about unsupported claims and release
+   the report. Hold the handoff if the gate cannot pass.
 
-   If a claim isn't backed by its evidence, say so to the user; don't fix the report. Then run
-   the scrub again, now that the report files are saved too:
+   After report approval, ask the tester for `automation-gaps.md`, each `bugs/NN-<slug>.md`,
+   and `ticket-comment.md` where applicable, based on that approved report. Save each returned
+   file and complete its own gate before hand-back or publishing. Independent companion
+   documents may be drafted together, but each gets a separate review and approval. If a
+   companion exposes a report error, revise and reapprove the report and affected companions.
+
+   Run the scrub after saving drafts/revisions and quality records:
 
    ```bash
    "${CLAUDE_PLUGIN_ROOT}/scripts/scrub.sh" <runDir>
    ```
 
-   If it exits non-zero, redact the files it lists by hand before going any further.
+   If it exits non-zero, redact the listed files before proceeding. Redaction that changes a
+   reviewed document invalidates its hash: re-review the redacted bytes before approval.
+   Complete cleanup even when the quality gate holds a document.
 
 3. Check `manifest.json` → `teardown.failed` is empty. If the agent didn't run teardown, run it
    now unless the user wants to keep the data.
 4. Give the user, in this order: the verdict (or counts) in one line; the top findings; bug
    drafts with severities and any possible duplicates the agent found; what needs a human
-   (blocked steps, open questions, leftover data); your evidence check ("checked 6 claims against
-   their screenshots, all hold" or what didn't); and where to look: `runDir/report.md`, and
+   (blocked steps, open questions, leftover data); the separate review outcome, your approval
+   and quality-record paths (or unresolved blockers); and where to look: `runDir/report.md`, and
    `runDir/evidence.md` for the screenshots in order.
 5. Offer the next steps, each only on the user's say-so:
    - publish the results to the project's docs tool (section 8)
@@ -218,11 +243,13 @@ When the agent returns:
 "Re-run the failures from `<run>`", "run it again now the fix is deployed":
 
 1. Read the earlier run's `brief.md` and `report.md`.
-2. Create a new run folder (today's date, same slug plus `-rerun`). Never write into the old one.
+2. Create a new run folder with `run-init.js` (same slug plus `-rerun`). Use the returned path.
+   Never write into the old one or copy its `run-tag.txt`.
 3. Copy the brief. Keep only the items the user wants repeated: by default every item that
    wasn't Pass (Fail and Needs investigation). Fill the "Previous run" row with the old folder and
    each kept item's old verdict. Update "Build under test".
-4. Seed again if the old run seeded: the old data has been torn down.
+4. Complete the copied brief's quality gate and confirm current dependency approvals before
+   seeding or launch. Seed again if the old run seeded: the old data has been torn down.
 5. Launch as usual. Ask the agent to add a "Last run" column to its results table.
 6. In the hand-back, lead with what changed: "S3 Fail → Pass, S5 still blocked".
 
@@ -234,6 +261,8 @@ for each of the project's tools: `<tracker.kind>.md` for tickets and bugs (`jira
 `github.md`). A kind with no file of its own (`none`, `notion`, `markdown`) uses `none.md`. In
 short:
 
+- Check current quality approval for each document and its dependencies before sending. A
+  held or changed document cannot be published; re-review any changed publication text.
 - You publish, never the agent. Only items the user names ("publish the report", "file bugs 2
   and 3"). Approving one item doesn't approve the rest.
 - Run `"${CLAUDE_PLUGIN_ROOT}/scripts/scrub.sh" <runDir>` first, then read what you're sending.

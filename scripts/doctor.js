@@ -17,6 +17,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const P = require('./lib/profile');
+const { detect, installedPrograms } = require('./lib/host');
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
@@ -87,6 +88,15 @@ function checkProfile() {
   if (P.get(profile, 'seed.command')) ok('seed adapter configured');
   else ok('no seed adapter: the agent creates its own data through the UI');
   return true;
+}
+
+function checkHost() {
+  section('Assistant host and independent review');
+  const result = detect({ configuredHost: profile?.runtime?.host ?? 'auto',
+    reviewAdapter: profile?.runtime?.reviewAdapter ?? 'auto', installed: installedPrograms() });
+  console.log(`  info  host ${result.host} · reviewer adapter ${result.reviewAdapter || 'unavailable'}`);
+  if (result.needsConfirmation) warn('host identity is unresolved: confirm the current host during setup');
+  warn('independent review is unverified by doctor: run the setup smoke check in the live host; document handoffs remain held until verified');
 }
 
 function checkMachine() {
@@ -228,6 +238,7 @@ function checkLeftovers() {
 
 async function main() {
   const profileOk = checkProfile();
+  if (profileOk) checkHost();
   checkMachine();
   if (profileOk) {
     const available = checkLogins();

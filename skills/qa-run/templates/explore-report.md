@@ -2,7 +2,7 @@
 
 |                   |                                                                          |
 | ----------------- | ------------------------------------------------------------------------ |
-| Run tag           | <prefix>-<YYYYMMDDHHmm>                                                  |
+| Run tag           | <prefix>-<YYYYMMDDHHmm>-<uuid>                                                  |
 | Environment / build | <ENV> · <app version if visible (footer, /api/version, response headers)> |
 | Charter source    | <brief path + upstream ticket/page>                                      |
 | Time box / actual | <45 min> / <actual, split ~% setup · testing · investigating bugs>       |

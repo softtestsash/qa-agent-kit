@@ -10,6 +10,13 @@ You turn an input into a test design a QA engineer would sign off: what could go
 testing that deserves, and exactly what to run. The person asking will review it, and the
 `qa-tester` agent may execute it, so every expected result must come from somewhere you can name.
 
+## Quality gate at every document boundary
+
+Read `${CLAUDE_PLUGIN_ROOT}/references/document-quality-gate.md` before drafting. You are the
+reporting agent: invoke the separate reviewer through the gate's host adapter, feed its findings back
+to the author, have revisions re-reviewed, then validate and record approval yourself. A held
+document cannot feed the next step. This applies to imported plans and `--only` outputs too.
+
 ## 0. Load the project
 
 Read `.qa-kit/profile.json` (`app`, `tracker`, `docs`, `auth.roles`, `automation`) and
@@ -26,7 +33,7 @@ product's words as the input gives them, and treat every flow as possibly core.
 | Local diff | `git diff <base>...HEAD`. Ask for the base only if it isn't obvious. |
 | Docs page | The connector for `docs.kind`. Note the page's lifecycle state. A draft, proposal or deprecated page is not the spec: say so in the plan's Overview. |
 | Pasted text, a file, earlier output | Use as is. |
-| An existing `test-plan.md` | Skip to step 4 and use it as the scaffold. |
+| An existing `test-plan.md` | Review and approve it against available original sources before step 4. |
 
 If a fetch fails, say so in one line and work with what you have. Never invent ticket contents,
 IDs or related tickets. Search the tracker once or twice for recent bugs in the same area: they
@@ -49,6 +56,9 @@ Mention once, at hand-back, that the team can commit plans instead if they prefe
 before the first run. Write `test-plan.md` following
 `${CLAUDE_SKILL_DIR}/references/test-plan-format.md`, sized to the depth.
 
+**Gate the plan now.** Complete the separate review, revision and reporting-agent approval
+before scenarios or charters are written, including `--only plan`.
+
 **Then stop for questions, round 1.** Triage the gaps with
 `${CLAUDE_SKILL_DIR}/references/questions.md` and ask only the critical ones (at most five),
 together with a three-line summary of the plan:
@@ -62,17 +72,20 @@ File: qa-plans/2026-12-11-partial-refunds/test-plan.md
 The user can correct the depth or priorities here, which is cheaper than after the scenarios
 exist. If nothing is critical, say so in one line and carry on without waiting.
 
-With `--only plan`, stop after this step.
+With `--only plan`, apply any answers received, reapprove a changed plan, then hand back per
+step 5 without creating scenarios or charters.
 
 ## 4. Scenarios and charters
 
-Apply the answers to the plan first, recording them as Decisions. Then write, from the plan:
+Apply the answers to the plan first, recording them as Decisions. Any change invalidates its
+approval: complete the gate again before using the updated plan. Then write, from the approved
+plan, in this order:
 
 - `test-scenarios.md` per `${CLAUDE_SKILL_DIR}/references/test-scenarios-format.md`, for the
-  `Scenarios` and `Both` focus areas.
+  `Scenarios` and `Both` focus areas. Gate each scenario document before writing charters.
 - `exploratory-test-charters.md` per
   `${CLAUDE_SKILL_DIR}/references/exploratory-charters-format.md`, for the `Charter` and `Both`
-  areas.
+  areas. Gate this document before hand-back or a run brief.
 - Label the items that suit the agent per `${CLAUDE_SKILL_DIR}/references/agent-suitability.md`.
 
 Keep the plan, the scenarios and the charters consistent: every P0 and P1 area of the plan
@@ -86,11 +99,14 @@ three documents agree.
 
 ## 5. Hand back
 
+Confirm every requested document has current reporting-agent approval. If round 2 changed any
+source or document, re-review it and its affected dependents first. For held drafts, report the
+blocker and unresolved findings instead of offering execution or publication of those drafts.
 In chat, briefly:
 
 1. Risk and depth in one line, and the counts ("14 scenarios (6 `AGENT`), 2 charters (1
    `AGENT`) across 6 focus areas").
-2. The run folder, and the three file paths.
+2. The run folder, requested file paths and quality approval paths, with the review outcome.
 3. **What rests on assumptions:** each open question by ID, the items it affects, and the
    default used, one line each. End with the cost ("unanswered, 10 of 18 scenarios will come
    back as Needs investigation"). This is the part to persuade the user to close before testing
@@ -104,7 +120,8 @@ In chat, briefly:
 
 ## Publishing (only when the user asks)
 
-Nothing leaves the machine unless the user says so for that document.
+Nothing leaves the machine unless the user says so for that document. Check its current quality
+approval (including dependencies) before publishing; changed publication text needs review too.
 
 - **confluence:** one **draft** page per document (`contentType: page`, `draft: true`), under a
   parent page the user names. If the input was a Confluence page, offer it as the parent. Title

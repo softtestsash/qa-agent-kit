@@ -3,7 +3,7 @@
 |                    |                                                                    |
 | ------------------ | ------------------------------------------------------------------ |
 | Verdict            | Verified \| Partially verified \| Not verified \| Fix not deployed |
-| Run tag            | <prefix>-<YYYYMMDDHHmm>                                            |
+| Run tag            | <prefix>-<YYYYMMDDHHmm>-<uuid>                                            |
 | Environment / build | <ENV> · <app version if visible; PR / deploy the brief names>       |
 | Source             | <brief path + ticket / PR>                                         |
 | Started / finished | <HH:MM> / <HH:MM> (UTC)                                            |

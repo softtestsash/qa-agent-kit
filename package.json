@@ -1,0 +1,14 @@
+{
+  "name": "qa-agent-kit",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Development checks for the qa-agent-kit Claude Code plugin",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check:syntax": "node scripts/check-syntax.js",
+    "check": "npm run check:syntax && npm test",
+    "validate:plugin": "claude plugin validate . --strict && claude plugin validate .claude-plugin/plugin.json --strict"
+  }
+}

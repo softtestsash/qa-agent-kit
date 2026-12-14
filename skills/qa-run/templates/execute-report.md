@@ -2,7 +2,7 @@
 
 |                    |                                                                    |
 | ------------------ | ------------------------------------------------------------------ |
-| Run tag            | <prefix>-<YYYYMMDDHHmm>                                            |
+| Run tag            | <prefix>-<YYYYMMDDHHmm>-<uuid>                                            |
 | Environment / build | <ENV> · <app version if visible>                                    |
 | Source             | <brief path + upstream plan/ticket>                                |
 | Started / finished | <HH:MM> / <HH:MM> (UTC)                                            |

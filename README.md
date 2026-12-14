@@ -1,56 +1,87 @@
 # qa-agent-kit
 
-A Claude Code plugin for QA engineers. It gives Claude:
+A QA toolkit for Claude Code and Codex. Use it to turn a ticket into a test plan, run checks against staging, and write or improve Cypress or Playwright tests.
 
-- **`test-authoring`**: standards for writing and refactoring UI automation (page objects,
-  selector priority, no hard waits, independent tests, factories over hard-coded data), with a
-  framework pack for **Cypress** or **Playwright Test**.
-- **`qa-plan`**: analyses a ticket, PR or text, judges risk, decides how deep testing should go,
-  and writes `test-plan.md`, `test-scenarios.md` and `exploratory-test-charters.md` that the
-  browser agent can run. It asks you only the few questions that decide an expected result,
-  and says what it will assume if you don't answer.
-- **`qa-run`** plus the **`qa-tester`** agent: a QA engineer that tests a deployed staging
-  environment in a real browser (driven by [`playwright-cli`](https://www.npmjs.com/package/@playwright/cli)),
-  in one of four modes (**execute** scripted scenarios, **explore** a time-boxed charter,
-  **verify** a fix, **repro** a reported bug), and brings back a report, numbered screenshots,
-  network evidence, draft bugs and a list of automation gaps. Guardrails keep it off production
-  and away from other people's data.
-- **`setup`**: a wizard that looks at your project, asks what it can't work out, and writes the
-  project profile the other skills read.
+## What it does
 
-Nothing in the skills is specific to one product. Everything that is (your environments, how
-login works, your roles, your tracker) lives in your project's `.qa-kit/` folder. See
-[docs/profile-contract.md](docs/profile-contract.md).
+- **Plan testing.** Turn a ticket, PR or spec into a risk-based test plan, step-by-step scenarios and time-boxed exploratory charters. The plan records open questions and assumptions.
+- **Test in a browser.** Run scenarios, explore a feature, verify a fix or try to reproduce a bug on staging. Get a report with screenshots, relevant network evidence, draft bug reports and gaps in automation coverage.
+- **Maintain automation.** Write, review and refactor Cypress or Playwright tests using the project's existing conventions, page objects, fixtures and helpers.
 
-The browser agent always uses `playwright-cli`, whatever your automation framework is. You can use
-`qa-run` with no automation suite at all.
+## From ticket to test report
 
-## Install
+```mermaid
+flowchart TD
+    input["Jira or Linear ticket, pull request, spec, or pasted notes"] --> plan["Draft the test plan"]
+    plan --> plan_review["Independently review the plan"]
+    plan_review --> scenarios["Write test scenarios"]
+    scenarios --> scenario_review["Independently review the scenarios"]
+    scenario_review --> execute["Run the scenarios on staging (execute mode)"]
+    execute --> report_review["Independently review the results against the evidence"]
+    report_review --> report["End-of-test report"]
+```
+
+The kit revises and rechecks drafts when a reviewer flags an issue. Before execution, it reviews the run brief and asks you for the go-ahead.
+
+## QA tester modes and example prompts
+
+To start with a plan, try “Create a test plan for Jira ticket APP-456 using the acceptance criteria and this PR. Flag anything I need to clarify before we test.”
+
+| Mode | What it does | What you can ask |
+| --- | --- | --- |
+| `execute` | Runs scripted scenarios and records the outcome of each check. | “Run the scenarios from this plan on staging as a viewer. Capture evidence for any failures.” |
+| `explore` | Investigates a feature or change within a time limit and reports what it covered and found. | “We’ve made some improvements to checkout in this PR. Spend 20 minutes exploring it on staging, especially what happens when a payment fails and the user retries.” |
+| `verify` | Checks a deployed fix against the original bug and looks for nearby regressions. | “APP-456 has been fixed and deployed to staging. Verify the fix using the original repro steps, then check for regressions around the changed flow.” |
+| `repro` | Investigates a reported issue and records the shortest steps that trigger it if it occurs. | “Support ticket SUP-123 just came in. Try to reproduce it on staging. Does the behaviour look like a bug? Show what you observed and give me the shortest repro steps if you can trigger it.” |
+
+## Why QA still owns the call
+
+The kit works from the requirements, product context and test data you give it. A run shows what happened in that environment with that role and data. You know when an expected result needs a conversation, when a passing check leaves a bigger risk open, and when an area needs hands-on exploration. You decide what to test next, which findings to act on and whether the evidence is enough for sign-off. The kit adds a [review step for plans and reports](references/document-quality-gate.md) to help you check them against the source material and run evidence.
+
+## Set it up
+
+You’ll need **Node.js 18+**. Open your assistant in the root of your **Cypress or Playwright repo** so the kit can see your existing tests and helpers. For standalone use, open it in a dedicated project folder.
+
+### Claude Code
+
+Install the plugin and run setup from your project:
 
 ```text
 /plugin marketplace add softtestsash/qa-agent-kit
 /plugin install qa-agent-kit@qa-agent-kit
-```
-
-Then, in your project:
-
-```text
 /qa-agent-kit:setup
 ```
 
-## Requirements
+### Codex
 
-- Claude Code
-- Node 18+
-- For `qa-run`: `npx playwright-cli` (`npm i -D @playwright/cli`) and Chrome
-- Optional: an Atlassian, GitHub or Linear connection, for reading tickets and (on your say-so)
-  publishing results
+Keep a local checkout of `qa-agent-kit` that Codex can read. From your project, give Codex the path to the setup instructions:
 
-## Contributing
+```text
+Set up qa-agent-kit for this project. Read and follow /path/to/qa-agent-kit/skills/setup/SKILL.md.
+```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The one rule: product facts go in the profile, never in a
-skill.
+### What setup checks
 
-## License
+Setup detects your assistant host and automation conventions, asks when it needs clarification, and creates the project’s `.qa-kit/` folder. Give it the staging URL, login method and test roles, and review the app notes it drafts. It saves your host and reviewer preferences in the profile and updates a managed block in `CLAUDE.md` or `AGENTS.md`, preserving existing project instructions outside that block.
 
-MIT. See [LICENSE](LICENSE).
+Setup checks that a separate reviewer can flag errors in a sample draft and approve the corrected version. Claude Code and Codex have bundled reviewer integrations. Setup can record Copilot, Grok or another host as a preference. If the selected reviewer is unsupported or unavailable, document handoffs stay on hold and the kit keeps your provider selection. The live review loop passed in Codex. Claude Code plugin validation passed, and authentication remains untested. [Host and reviewer setup](skills/setup/references/host-capabilities.md).
+
+### Recommended project setup
+
+Existing specs and page objects show the assistant how people move through the app. Fixtures, factories and API helpers show how the team sets up test data. Point setup at any API helpers it missed. If you already have a script that creates and cleans up staging data through the API, configure it as the [seed command](docs/profile-contract.md#seed-seedcommand) so browser runs can start with their prerequisites in place.
+
+### Standalone setup
+
+On a host with independent review available, you can plan tests and run browser QA without an automation suite. Use the generated `.qa-kit/` folder for shared app knowledge:
+
+- **`app-notes.md`** — what the app does, who uses it, the essential flows and expected behaviour, role permissions, and any safe test-data APIs. Link to relevant product or API docs where you have them.
+- **`profile.json`** — staging environments, login and test roles, and optional test-data setup.
+- **`known-issues.md`** — known bugs and staging quirks that could affect a run.
+
+Start with the flow you want to test first. Share the project notes and configuration with the team, and keep credentials in your existing local or environment-based setup. See the [project profile reference](docs/profile-contract.md) for configuration details.
+
+Browser runs use `playwright-cli` with Chrome or Chromium, including in Cypress projects. Setup checks what’s available. If the CLI is missing, install it in the project with `npm install -D @playwright/cli`. [Playwright CLI package](https://www.npmjs.com/package/@playwright/cli).
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [offline reference project](examples/minimal-project/README.md). Run `npm run check` for the offline tests and syntax checks. [MIT license](LICENSE).

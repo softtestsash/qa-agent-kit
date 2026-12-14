@@ -9,7 +9,7 @@
 # (see "Seed" in the kit's docs/profile-contract.md). This wrapper:
 # - refuses environments in a forbidden group (production), before the adapter runs;
 # - creates <runDir>/run-tag.txt on `create` (prefix testData.runTagPrefix, UTC timestamp);
-# - checks the manifest exists / doesn't exist as each step needs;
+# - validates manifest ownership before import/teardown and validates every adapter result;
 # - runs the adapter in the FOREGROUND and logs its output to <runDir>/seed-<step>-<time>.log.
 #
 # The command can use the placeholders {env} {baseUrl} {runDir} {step} {recipes} {runRecipe}
@@ -40,7 +40,7 @@ cd "$ROOT"
 RUN_DIR="${RUN_DIR%/}"
 
 case "$STEP" in create|import|teardown) ;; *) echo "seed: step must be create, import or teardown" >&2; exit 1 ;; esac
-[[ "$RUN_DIR" =~ ^qa-runs/[A-Za-z0-9._-]+$ ]] || { echo "seed: runDir must be qa-runs/<name> (got $RUN_DIR)" >&2; exit 1; }
+node "$KIT/lib/run-path.js" "$RUN_DIR"
 [[ -z "$RECIPES" || "$RECIPES" =~ ^[A-Za-z0-9_.,-]+$ ]] || { echo "seed: recipe names may only use letters, digits, . _ - and commas" >&2; exit 1; }
 [[ -z "$RUN_RECIPE" || "$RUN_RECIPE" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "seed: --run-recipe path has unexpected characters" >&2; exit 1; }
 
@@ -61,14 +61,20 @@ TAG_FILE="$RUN_DIR/run-tag.txt"
 MANIFEST="$RUN_DIR/manifest.json"
 case "$STEP" in
   create)
-    [[ -s "$TAG_FILE" ]] || node "$KIT/lib/profile.js" run-tag > "$TAG_FILE"
     [[ ! -e "$MANIFEST" ]] || { echo "seed: $MANIFEST already exists; use import or teardown" >&2; exit 1; }
     [[ -n "$RECIPES" ]] || { echo "seed: create needs a recipe list, e.g. base-data,run-admin" >&2; exit 1; }
     if [[ -n "$RUN_RECIPE" ]]; then
       [[ -f "$RUN_RECIPE" ]] || { echo "seed: --run-recipe file not found: $RUN_RECIPE" >&2; exit 1; }
+    fi
+    # run-init.js normally writes this. For older/manual run folders, create it exclusively.
+    if [[ ! -e "$TAG_FILE" ]]; then
+      (set -o noclobber; node "$KIT/lib/profile.js" run-tag > "$TAG_FILE")
     fi ;;
   import|teardown)
     [[ -e "$MANIFEST" ]] || { echo "seed: no manifest in $RUN_DIR; run create first" >&2; exit 1; }
+    PHASE="active"
+    [[ "$STEP" == teardown ]] && PHASE="before-teardown"
+    node "$KIT/lib/manifest.js" "$MANIFEST" "$ENV_NAME" "$TAG_FILE" "$PHASE"
     if [[ -z "$RUN_RECIPE" ]]; then
       RUN_RECIPE="$(node -e 'const m=require(require("path").resolve(process.argv[1]));process.stdout.write(m.runRecipe||m.seedSpec||"")' "$MANIFEST")"
     fi ;;
@@ -105,8 +111,8 @@ if [[ $CODE -ne 0 ]]; then
 fi
 case "$STEP" in
   create|import)
-    [[ -e "$MANIFEST" ]] || { echo "seed: the adapter exited 0 but wrote no $MANIFEST" >&2; exit 1; } ;;
+    node "$KIT/lib/manifest.js" "$MANIFEST" "$ENV_NAME" "$TAG_FILE" active ;;
   teardown)
-    node -e 'const m=require(require("path").resolve(process.argv[1]));if(!m.teardown){console.error("seed: the adapter exited 0 but manifest.json has no teardown record");process.exit(1)}const f=(m.teardown.failed||[]).length;console.log(`seed: teardown deleted ${(m.teardown.deleted||[]).length}, failed ${f}`);if(f)process.exit(1)' "$MANIFEST" ;;
+    node "$KIT/lib/manifest.js" "$MANIFEST" "$ENV_NAME" "$TAG_FILE" teardown ;;
 esac
 echo "seed: $STEP ok. Manifest: $MANIFEST"

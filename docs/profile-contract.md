@@ -30,6 +30,12 @@ Every key is listed here. `setup` fills them; a human can edit the file afterwar
 {
   "schemaVersion": 1,
 
+  // Optional and backward compatible. Preferences only, never authentication/readiness.
+  "runtime": {
+    "host": "auto",                       // auto | claude-code | codex | copilot | grok | other
+    "reviewAdapter": "auto"               // auto | claude-code | codex
+  },
+
   "app": {
     "name": "Acme Portal",                 // used in prose: "you are testing Acme Portal"
     "sourceRepo": "../acme",               // optional: read-only app source the agent may consult
@@ -90,7 +96,7 @@ Every key is listed here. `setup` fills them; a human can edit the file afterwar
   },
 
   "testData": {
-    "runTagPrefix": "QA-AGENT",            // entities are named "<prefix>-<YYYYMMDDHHmm> …"
+    "runTagPrefix": "QA-AGENT",            // entities are named "<prefix>-<YYYYMMDDHHmm>-<uuid> …"
     "emailPattern": "qa+{unique}@example.test" // the only email shape the agent may type
   },
 
@@ -132,6 +138,44 @@ Every key is listed here. `setup` fills them; a human can edit the file afterwar
   }
 }
 ```
+
+## Assistant host and independent review
+
+`runtime` is optional in schema version 1; omission uses automatic selection. When present,
+both `host` and `reviewAdapter` are required and validated against the values above. Setup
+uses live host identity plus `host-check.js` hints, asking only when unresolved. CLI presence
+is not authentication or active-host detection. Copilot, Grok and other can be recorded as
+hosts but have no bundled reviewer adapter; their document handoffs remain HELD.
+
+Claude Code uses the packaged reviewer subagent; Codex uses the collaboration adapter and
+loads the same reviewer instructions. Setup smoke-tests a rejection and corrected re-review
+before claiming readiness. Explicit adapter/host mismatches require resolution, never a silent
+provider switch. Save only preferences here; capability/authentication results belong to the
+current session and run review records. Legacy profiles still validate but must pass the
+current-session capability check before a document handoff.
+
+Setup writes its managed instruction block to the confirmed host's destination: `CLAUDE.md`
+for Claude Code, `AGENTS.md` for Codex, `.github/copilot-instructions.md` for Copilot, or a
+user-confirmed location for other hosts. Preserve unrelated text and other hosts' files.
+This does not install a Claude plugin into another host or claim complete host compatibility.
+
+## Validation and safe updates
+
+Schema version 1 now enforces the documented types. Environment names and groups, role names
+and run-tag prefixes use letters, digits, dots, underscores or hyphens and start with a letter
+or digit. Every environment needs a group and an absolute HTTP(S) URL without embedded
+credentials or whitespace. Names must be unique ignoring case, and `forbiddenGroups` must
+contain at least one group. These rules also apply to `environments.file`. Before upgrading an
+older project, run `node <kit>/scripts/lib/profile.js --validate` and correct any diagnostics;
+unsafe or malformed profiles that previously slipped through now fail.
+
+Credential key patterns contain exactly one `{role}` or `{ROLE}` placeholder. Form login needs
+non-empty, unambiguous steps; configured adapters must exist when used. Diagnostics identify
+the setting, without echoing its value.
+
+Setup initializes missing app notes and known issues with `setup-files.js`. Updating a profile
+must preserve reviewed known issues, unrelated human notes, existing adapters and all text
+outside the managed `CLAUDE.md` block.
 
 ## Adapters
 
@@ -175,9 +219,22 @@ appended. The same values are exported as `QA_ENV`, `QA_BASE_URL`, `QA_RUN_DIR`,
 `QA_SEED_RECIPES`, `QA_RUN_RECIPE` and `QA_RUN_TAG`. `recipes` is a comma-separated list;
 `runRecipe` is an optional per-run recipe file in the run folder (`seed.sh … --run-recipe`).
 
-`seed.sh` refuses forbidden environments, writes `run-tag.txt` on `create`, and afterwards checks
-that `create`/`import` left a `manifest.json` and that `teardown` recorded `manifest.teardown`.
-It exits 3 when no seed command is configured. The adapter must:
+`seed.sh` refuses forbidden environments and validates `manifest.json` before `import` or
+`teardown`: its environment must match the requested environment (case-insensitively), its
+`runTag` must match `run-tag.txt`, and `entities` must contain objects with a `kind` and `id`.
+It revalidates adapter output after every step. `teardown` must record both `deleted` and
+`failed` arrays with one outcome per entity; missing outcomes or failed deletions cause a
+nonzero exit. Importing after teardown is refused;
+teardown may be retried to clean up earlier failures. Older manifests may use `namespace`
+instead of `env`, but conflicting values are refused.
+
+Create run folders with `node <kit>/scripts/run-init.js <slug>`, which prints the reserved path
+and writes a UUID-based run tag. It never overwrites an existing folder. `seed.sh create`
+preserves this tag (or exclusively creates one in a manually created legacy folder). Treat tags
+as opaque identifiers: do not parse the timestamp or truncate the UUID. Existing timestamp-only
+tags remain usable for resuming or tearing down old runs.
+
+`seed.sh` exits 3 when no seed command is configured. The adapter must:
 
 - refuse a forbidden environment group itself as well (defence in depth);
 - read the run tag from `<runDir>/run-tag.txt` and name every entity with it;
@@ -189,14 +246,15 @@ It exits 3 when no seed command is configured. The adapter must:
 
 ```jsonc
 {
-  "runTag": "QA-AGENT-202612101530",
+  "runTag": "QA-AGENT-202612101530-550e8400-e29b-41d4-a716-446655440000",
   "env": "STAGING-1",
   "entities": [
     { "kind": "user", "label": "admin", "id": "123", "ref": "/api/users/123", "name": "QA-AGENT-… admin",
       "login": { "username": "…", "passwordFrom": "adapter" } }
   ],
   "notes": ["free text the agent should know about this data"],
-  "teardown": { "deleted": [], "failed": [] }
+  // Only present after teardown, with one outcome per entity (id or ref plus status).
+  "teardown": { "deleted": [{ "id": "123", "status": 204 }], "failed": [] }
 }
 ```
 
