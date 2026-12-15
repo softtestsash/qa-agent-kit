@@ -1,3 +1,6 @@
+I know - there's thousands of these - with wild dashboards, flying unicorns and glitter.
+This repo is for ex-colleagues to use and contribute to if they wish to!
+Drop me a message if you want to contribute.
 # qa-agent-kit
 
 A QA toolkit for Claude Code and Codex. Use it to turn a ticket into a test plan, run checks against staging, and write or improve Cypress or Playwright tests.
