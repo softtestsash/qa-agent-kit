@@ -14,24 +14,43 @@ your own product's names, hosts, ticket prefixes and people before your first PR
 
 ## Working on the kit
 
+From the kit checkout, run the shared checks with Node.js 18 or later:
+
 ```bash
-git clone <this repo> && cd qa-agent-kit
-claude --plugin-dir .            # in a project that has .qa-kit/; /reload-plugins after edits
-npm run check                   # offline; built-in Node test runner, no npm install needed
-npm run validate:plugin         # validates both manifests; requires Claude Code
+npm run check
 ```
 
-Or add it as a local marketplace (`/plugin marketplace add /path/to/qa-agent-kit`). Edits then
-apply at the next `/reload-plugins` with no version bump.
+The checks use Node's built-in test runner and disposable local fixtures. They run offline
+without an npm install or staging credentials. CI runs them on Linux and macOS and validates
+the Claude Code manifests in a separate job. Live browser sessions, agent review and tracker
+publishing are outside these checks.
 
-Tests create disposable projects under the OS temporary directory and remove them afterward.
-Fault-injecting adapters only write local fixture data; tests never need staging credentials.
-The offline reference project is also tested as a complete script lifecycle. Browser sessions,
-model decisions and tracker publishing are outside these offline tests.
+### Claude Code
 
-CI covers Node 18/20/22/24 on Linux and Node 24 on macOS. A separate job validates both manifests
-with pinned Claude Code 2.1.301. Add a regression test whenever a script or safety rule changes;
-keep the skill instructions, profile contract and scripts in agreement.
+From the project you're testing, start `claude --plugin-dir /path/to/qa-agent-kit` and run
+`/qa-agent-kit:setup`. You can also add the checkout as a local marketplace with
+`/plugin marketplace add /path/to/qa-agent-kit`. Use `/reload-plugins` after local edits. Run
+`npm run validate:plugin` from the kit checkout to validate both manifests.
+
+### Codex
+
+Open Codex in the project you're testing. Ask it to read and follow `skills/setup/SKILL.md`
+from the local kit checkout, using the full path. For an already configured project, point
+Codex to the skill you're changing in that checkout.
+
+### Host integration changes
+
+Claude Code and Codex have paths for independent review and browser tester dispatch. Setup
+can record Copilot, Grok or another host as a preference. Those hosts need a tested adapter
+before workflows that depend on independent review or a browser tester can proceed.
+
+When changing a host integration, run the relevant smoke checks in that host and report what
+passed and what remains unverified. The review check exercises feedback and re-review with a
+separate agent. The tester check exercises launch and follow-up with a synthetic task. Both
+are separate from a live staging run. [Host capability checks](skills/setup/references/host-capabilities.md).
+
+Add a regression test whenever a script or safety rule changes, and keep the skill
+instructions, profile contract and scripts in agreement.
 
 ## What makes a good change
 
@@ -48,5 +67,6 @@ keep the skill instructions, profile contract and scripts in agreement.
 
 ## Releasing
 
-Bump `version` in `.claude-plugin/plugin.json`. Installed copies only update when it changes.
-Add a line to `CHANGELOG.md`.
+Bump `version` in `.claude-plugin/plugin.json` and `package.json`, and update `CHANGELOG.md`.
+Claude Code plugin installs pick up the versioned release. Codex contributors use the revision
+in their local checkout.
