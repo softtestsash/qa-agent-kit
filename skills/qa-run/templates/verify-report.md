@@ -9,7 +9,7 @@
 | Started / finished | <HH:MM> / <HH:MM> (UTC)                                            |
 | Roles used         | <admin, …>                                                         |
 | Requested by       | <from the brief>                                                   |
-| Tester             | qa-tester agent (playwright-cli <version>), reviewed by: _pending_ |
+| Tester             | qa-tester agent (playwright-cli <version>)                         |
 
 ## Verdict rules
 

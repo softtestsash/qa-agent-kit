@@ -38,7 +38,8 @@ seed manifests and quality records are supporting artifacts, not recursive revie
 
 1. Save the draft locally (the parent saves returned text when the author cannot write it).
    Keep review artifacts in `<output-folder>/quality/<document-key>/attempt-<N>/`; use a path-derived key
-   such as `bugs-01-refund` so documents never share records. Freeze the draft during review.
+   such as `bugs-01-refund` so documents never share records. Use `report` for `report.md`.
+   Start attempt numbering at 1 and increment it for every new attempt. Freeze the draft during review.
    Record its SHA-256, and the paths/revisions of upstream documents and source snapshots used.
    Hash local files, including source snapshots and relevant project configuration, with
    `shasum -a 256 <path>`. Capture external source excerpts read-only in
@@ -62,7 +63,8 @@ seed manifests and quality records are supporting artifacts, not recursive revie
    review format below; the parent saves it as `round-N-review.md`. Do not allow the reviewer
    to edit the draft or perform browser actions, seed, clean up, publish or contact anyone.
 3. On `REVISE`, send every finding to the original author. For browser reports this is the
-   `qa-tester`: use SendMessage, or resume a replacement with the saved evidence if necessary.
+   `qa-tester`: use the live host's tester follow-up path, or resume a replacement with the
+   saved evidence if necessary. A replacement revising a report works from saved evidence only.
    It revises the write-up and returns a response per finding: ID, change, location and source,
    or a reasoned disagreement with evidence. Save this as `round-N-response.md`, save the new
    draft, then invoke the separate reviewer again on its new hash. Disagreement is not closure;
@@ -74,10 +76,19 @@ seed manifests and quality records are supporting artifacts, not recursive revie
    hold the handoff and return the discrepancy for another review. Only then write
    `approval.md` with `APPROVED`, document path/hash, source/upstream revisions, reviewer
    identity, review round/path, reporting-agent identity, UTC time, accepted limitations and
-   the next permitted step. Reviewer `PASS` alone does not release a document.
+   the next permitted step. Include these plain-text fields on separate lines so `runs.sh` can
+   verify the report status against the exact file bytes:
+
+   ```text
+   Status: APPROVED
+   Document: <path>
+   SHA-256: <64 lowercase hex characters>
+   ```
+
+   Reviewer `PASS` alone does not release a document.
 5. At most three review rounds per document per attempt. If round 3 does not pass, a reviewer
    is unavailable, required evidence is inaccessible, or the reporting agent cannot validate
-   the result, record `HELD` with unresolved finding IDs and the missing input. Show the user
+   the result, record `Status: HELD` with unresolved finding IDs and the missing input. Show the user
    the draft and precise blocker as unapproved; do not consume it downstream or publish it.
    Continue only independent work. Resume with fresh evidence or corrected input; retain the
    previous review history rather than silently resetting it.
@@ -88,7 +99,7 @@ approval. Re-review the changed document and any dependent documents before usin
 If a source changes, revalidate its affected documents and their downstream approvals. Record
 that a former approval is superseded; do not overwrite the review history. A new attempt gets
 its own subfolder. Do not claim an unattended hard runtime lock: these gates are instructions
-executed by the Claude Code orchestrator, not a script that controls the harness.
+executed by the workflow orchestrator, not a script that controls the harness.
 
 ## Reviewer output
 

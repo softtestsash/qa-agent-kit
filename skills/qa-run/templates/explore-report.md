@@ -8,7 +8,7 @@
 | Time box / actual | <45 min> / <actual, split ~% setup · testing · investigating bugs>       |
 | Roles used        | <admin, …>                                                               |
 | Requested by      | <from the brief>                                                         |
-| Tester            | qa-tester agent (playwright-cli <version>), reviewed by: _pending_       |
+| Tester            | qa-tester agent (playwright-cli <version>)                               |
 
 ## Summary
 

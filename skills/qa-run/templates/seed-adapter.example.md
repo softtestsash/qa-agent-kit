@@ -28,7 +28,7 @@ manifest:
 ```jsonc
 // .qa-kit/profile.json
 "seed": {
-  "command": "npx cypress run --spec cypress/seeds/agent-seed.cy.ts --config baseUrl={baseUrl},video=false --env QA_RUN_DIR={runDir},QA_RUN_TAG={runTag},QA_SEED_STEP={step},QA_SEED_RECIPES={recipes},QA_RUN_RECIPE={runRecipe}",
+  "command": "npx cypress run --spec cypress/seeds/agent-seed.cy.ts --config baseUrl={baseUrl},video=false --env QA_ENV={env},QA_RUN_DIR={runDir},QA_RUN_TAG={runTag},QA_SEED_STEP={step},QA_SEED_RECIPES={recipes},QA_RUN_RECIPE={runRecipe}",
   "recipes": {
     "base-data": "An account with one of each core entity, linked, no activity",
     "run-admin": "A disposable admin user for logout and password steps"

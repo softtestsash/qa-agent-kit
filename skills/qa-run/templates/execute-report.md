@@ -9,7 +9,7 @@
 | Requested by       | <from the brief>                                                   |
 | Previous run       | <re-runs only: the earlier run folder>                             |
 | Roles used         | <admin, …>                                                         |
-| Tester             | qa-tester agent (playwright-cli <version>), reviewed by: _pending_ |
+| Tester             | qa-tester agent (playwright-cli <version>)                         |
 
 ## Verdict rules
 

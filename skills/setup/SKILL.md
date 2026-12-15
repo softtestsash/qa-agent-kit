@@ -112,7 +112,7 @@ Show the user a summary of what you're about to write, then write:
 Check, and offer the commands. Don't run installs without a yes:
 
 - `npx playwright-cli --version`. If it's missing: `npm i -D @playwright/cli`.
-- Chrome or Chromium available to Playwright.
+- Google Chrome installed and available to Playwright.
 - For `form` and `custom` login: `playwright` importable from the project (it comes with
   `@playwright/cli`).
 
@@ -122,6 +122,8 @@ First run the independent-review smoke check in `references/host-capabilities.md
 live host, selected adapter, separate reviewer identity, permissions and both review outcomes.
 On unavailable/unverified capability, hold document handoffs and report setup incomplete;
 browser preflight can still diagnose independent issues. Never silently switch providers.
+Run the separate browser tester dispatch check in that reference before reporting browser QA
+ready. A failed dispatch check holds browser runs even if the reviewer and browser checks pass.
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <default env> <each role> --login
@@ -137,7 +139,7 @@ Tell the user, briefly:
 
 - what was detected and what they answered (one line each);
 - the files written, and that `.qa-kit/` should be committed so the whole team shares it;
-- the browser preflight result and separate reviewer capability result, including limitations;
+- the browser preflight, tester dispatch and independent review results, including limitations;
 - only when ready, what to try first: "write a test for X" (test-authoring) and "explore <area> on <env>"
   (qa-run);
 - the sections of `app-notes.md` that still need a human. The agent tests better the more of it is

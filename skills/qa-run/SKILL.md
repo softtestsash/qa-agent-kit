@@ -77,6 +77,11 @@ suggestion of suitability, not a split of the work. The agent can run any item.
 
 ## 2. Preflight
 
+Read the browser tester dispatch instructions in
+`${CLAUDE_PLUGIN_ROOT}/skills/setup/references/host-capabilities.md`. Verify the live host's
+launch and follow-up capabilities before preparing a run. If they are unverified in this
+session, run the synthetic dispatch check. Report a hold before seeding if it cannot pass.
+
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/scripts/doctor.sh" <ENV> <each role the task needs>
 ```
@@ -159,7 +164,7 @@ stop.
 Confirm the brief and its dependencies still match their approved hashes. If approvals,
 answers or seed details changed the brief, review it again before launch.
 
-Invoke the `qa-agent-kit:qa-tester` subagent (the plugin namespaces it; plain `qa-tester` if the project copied the agent into `.claude/agents/`) with:
+Launch a tester through the live host's dispatch path from preflight. Pass these inputs:
 
 ```
 mode: <execute|explore|verify|repro>
@@ -176,7 +181,7 @@ notifications.
   by side. Side by side is fine for runs that only use their own seeded data; never for runs
   that share the same entities.
 - **If the agent stops early** (it ran out of room, or errored) and there's no report: don't
-  start over. Launch a new `qa-tester` with the same input plus `resume: true`. It reads
+  start over. Use the host's replacement path with the same input plus `resume: true`. It reads
   `session-log.md`, keeps the results already settled and carries on. Tell the user the run was
   resumed.
 
@@ -184,7 +189,7 @@ notifications.
 
 If the agent reports a step as **blocked: needs approval**, show the user exactly what it wants
 to do. If they approve, add the approval to the brief's "Approved exceptions", re-review the changed
-brief and record fresh reporting-agent approval before continuing the agent with SendMessage
+brief and record fresh reporting-agent approval before using the host's follow-up path
 ("the user approved: <the entry>; updated brief quality approval: <path>"). The agent remains
 paused if that gate holds. A new agent would start the run over.
 If they say no, leave the step under "Not tested".
@@ -193,12 +198,12 @@ When the agent returns:
 
 1. Save the returned `=== FILE: report.md ===` text exactly as written to `runDir/report.md`.
    The tester returns the main report first and waits for review before authoring dependent
-   documents. If it is missing, ask with SendMessage; don't invent the tester's observations.
+   documents. If it is missing, ask the tester through the same host's follow-up path.
 2. Gate `report.md` with the separate reviewer through the resolved host adapter. Give it the original
    sources, approved brief, session log, evidence index and actual screenshots/network files.
    It checks every Fail, bug and Verified/Reproduced verdict, two or three sampled Passes,
    coverage of brief IDs, verdict totals and RESULT lines. Save the review; feed every blocking
-   finding back to `qa-tester` with SendMessage for a revised report and finding responses.
+   finding back through the host's follow-up path for a revised report and finding responses.
    Re-review revisions, then independently check the final review and corrections before
    recording reporting-agent approval. Do not merely warn about unsupported claims and release
    the report. Hold the handoff if the gate cannot pass.
@@ -219,8 +224,9 @@ When the agent returns:
    reviewed document invalidates its hash: re-review the redacted bytes before approval.
    Complete cleanup even when the quality gate holds a document.
 
-3. Check `manifest.json` → `teardown.failed` is empty. If the agent didn't run teardown, run it
-   now unless the user wants to keep the data.
+3. If the run seeded data, check this run with `runs.sh --leftovers --json`. If cleanup is
+   outstanding or unverified, run `seed.sh <ENV> <runDir> teardown` unless the user wants to keep
+   the data. Recheck cleanup after the attempt and report any remaining or unverified data.
 4. Give the user, in this order: the verdict (or counts) in one line; the top findings; bug
    drafts with severities and any possible duplicates the agent found; what needs a human
    (blocked steps, open questions, leftover data); the separate review outcome, your approval

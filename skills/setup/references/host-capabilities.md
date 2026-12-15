@@ -40,6 +40,24 @@ If its tools cannot be restricted at launch, report that permissions are governe
 not an enforced read-only allowlist. Shell access used to read local files is not sandbox isolation.
 Claude Code's reviewer tool allowlist also does not establish model accuracy.
 
+### Browser tester dispatch
+
+Resolve the tester from the **live host**. The reviewer and tester must be different agents.
+Check that launch and follow-up tools are available before seeding or opening a browser.
+
+| Host | Launch and resume | Continue or request revisions |
+| --- | --- | --- |
+| Claude Code | Launch `qa-agent-kit:qa-tester` (or `qa-tester` for a copied installation). If the original cannot resume, launch a replacement with the same run inputs and `resume: true`. | Use `SendMessage` or the host's native agent resume facility with the original tester identity. |
+| Codex | Use `collaboration.spawn_agent` with a fresh context. Provide the resolved path to `agents/qa-tester.md`, the kit root, project root, run inputs and approved brief. Instruct it to follow the agent file and resolve all plugin path placeholders against the local kit checkout. If the original cannot resume, start a replacement with the same inputs and `resume: true`. | Use `collaboration.followup_task` on the same tester when it has returned a report or paused for an answer. Supply the specific follow-up and relevant saved files. |
+
+If no tester path is available, report that browser runs are held. Document planning can still
+proceed with a verified reviewer. Setup checks launch and follow-up with a disposable synthetic
+tester task in a separate agent: ask it to return an inline draft from one supplied observation,
+then ask the same agent to revise it from a corrected observation. Require both replies. Tell the
+tester to return text only and make no file, browser, app or publishing changes. Report this
+dispatch check separately from independent review and staging/browser preflight. It establishes
+agent dispatch for the current session, not a successful staging run.
+
 ### Smoke check
 
 Use a tiny synthetic source and draft in the current prompt, or temporary local files when

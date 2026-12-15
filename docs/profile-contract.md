@@ -223,10 +223,13 @@ appended. The same values are exported as `QA_ENV`, `QA_BASE_URL`, `QA_RUN_DIR`,
 `teardown`: its environment must match the requested environment (case-insensitively), its
 `runTag` must match `run-tag.txt`, and `entities` must contain objects with a `kind` and `id`.
 It revalidates adapter output after every step. `teardown` must record both `deleted` and
-`failed` arrays with one outcome per entity; missing outcomes or failed deletions cause a
-nonzero exit. Importing after teardown is refused;
-teardown may be retried to clean up earlier failures. Older manifests may use `namespace`
-instead of `env`, but conflicting values are refused.
+`failed` arrays with exactly one outcome per entity across both arrays. Identify each outcome
+with its `id` or `ref`. Add `kind` or use a unique `ref` when IDs are shared by different
+entity types. Missing, unknown, ambiguous or duplicate outcomes and failed deletions cause a
+nonzero exit. An invalid outcome record is reported as unverified cleanup. Teardown can be
+retried after a failed or incomplete cleanup if the manifest still identifies the correct run.
+Importing after teardown is refused. Older manifests may use `namespace` instead of `env`,
+but conflicting values are refused.
 
 Create run folders with `node <kit>/scripts/run-init.js <slug>`, which prints the reserved path
 and writes a UUID-based run tag. It never overwrites an existing folder. `seed.sh create`

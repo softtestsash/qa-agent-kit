@@ -18,6 +18,7 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const P = require('./lib/profile');
 const { detect, installedPrograms } = require('./lib/host');
+const { inspectCleanup } = require('./lib/manifest');
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
@@ -217,22 +218,13 @@ function checkLeftovers() {
   const open = fs
     .readdirSync(runsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
-    .filter((d) => {
-      const file = path.join(runsDir, d.name, 'manifest.json');
-      if (!fs.existsSync(file)) return false;
-      try {
-        const m = JSON.parse(fs.readFileSync(file, 'utf8'));
-        return (m.entities ?? []).length > 0 && (!m.teardown || (m.teardown.failed ?? []).length > 0);
-      } catch {
-        return false;
-      }
-    })
+    .filter((d) => inspectCleanup(path.join(runsDir, d.name)).leftover)
     .map((d) => d.name);
   section('Earlier runs');
   if (open.length === 0) ok('no earlier run has seeded data left behind');
   else
     warn(
-      `${open.length} earlier run(s) still have seeded data on an environment: ${open.join(', ')}. See runs.sh --leftovers`
+      `${open.length} earlier run(s) have seeded data remaining or unverified cleanup: ${open.join(', ')}. See runs.sh --leftovers`
     );
 }
 

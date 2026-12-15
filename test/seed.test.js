@@ -98,6 +98,40 @@ test('allows retrying teardown after a recorded failed deletion', (t) => {
   assert.deepEqual(f.read(manifestFile).teardown.failed, []);
 });
 
+for (const mode of ['duplicate-outcome', 'unknown-outcome']) {
+  test(`reports ${mode} as unverified cleanup until teardown succeeds`, (t) => {
+    const f = created(t);
+    success(seed(f, 'import'));
+    const result = seed(f, 'teardown', 'STAGING-A', mode);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /identify each entity exactly once/);
+    const list = () => {
+      const result = f.run('runs.sh', ['--leftovers', '--json']);
+      success(result);
+      return JSON.parse(result.stdout);
+    };
+    assert.deepEqual(list().map((r) => [r.run, r.data]), [['fixture', 'UNVERIFIED']]);
+    success(seed(f, 'teardown'));
+    assert.deepEqual(list(), []);
+  });
+}
+
+test('distinguishes shared IDs by kind or ref and rejects an ambiguous ID', (t) => {
+  const f = created(t);
+  const m = f.read(manifestFile);
+  m.entities = [
+    { kind: 'widget', id: 1, ref: '/widgets/1' },
+    { kind: 'gadget', id: '1', ref: '/gadgets/1' },
+  ];
+  m.teardown = { deleted: [{ id: 1, kind: 'widget' }, { ref: '/gadgets/1' }], failed: [] };
+  f.write(manifestFile, m);
+  const list = () => JSON.parse(f.run('runs.sh', ['--leftovers', '--json']).stdout);
+  assert.deepEqual(list(), []);
+  m.teardown.deleted[0] = { id: 1 };
+  f.write(manifestFile, m);
+  assert.equal(list()[0].data, 'UNVERIFIED');
+});
+
 test('propagates adapter failure and refuses create on an existing manifest', (t) => {
   const f = project(t, { seed: true });
   assert.equal(seed(f, 'create', 'STAGING-A', 'exit-error').status, 7);

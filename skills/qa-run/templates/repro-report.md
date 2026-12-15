@@ -9,7 +9,7 @@
 | Time box / actual | <20 min> / <actual>                                                           |
 | Roles used        | <admin, …>                                                                    |
 | Requested by      | <from the brief>                                                              |
-| Tester            | qa-tester agent (playwright-cli <version>), reviewed by: _pending_            |
+| Tester            | qa-tester agent (playwright-cli <version>)                                    |
 
 ## Verdict rules
 

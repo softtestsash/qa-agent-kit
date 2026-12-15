@@ -21,8 +21,8 @@ duplicates.
    `manifest.json` (it holds user IDs, and a run-owned password may be derivable from one),
    `.qa-kit/.auth/`, or a raw `network/*.txt` file. Quote only the method, path, status and the
    relevant response fields.
-2. **Review state.** The report says `reviewed by: _pending_` until a human has read it. Publish
-   it as it is; don't fill that in yourself.
+2. **Review state.** Confirm the current quality approval for the report and its dependencies.
+   Keep the approved report text unchanged. The user's publication approval is a separate step.
 3. **Leftovers.** If `manifest.json` → `teardown.failed` isn't empty, or the report lists data the
    agent couldn't delete, that section stays in the published report. It's the part someone has to
    act on.

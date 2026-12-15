@@ -8,18 +8,21 @@
 //
 // Run it from the project (the folder holding .qa-kit/profile.json, or below it).
 //
-// Reads only local files in qa-runs/ (brief.md, report.md, manifest.json, published.md).
+// Reads only local files in qa-runs/ (brief, report, review records, manifest, publication log).
 // "Data" is one of:
 //   none        the run seeded nothing
 //   cleaned     teardown ran and deleted everything
 //   LEFT n      n seeded entities are still there (no teardown yet)
 //   FAILED n    teardown ran but n deletes failed
+//   UNVERIFIED  the manifest or cleanup record could not be validated
 // A run can also leave things the seed doesn't know about (the report's "Data created /
 // cleaned up" table lists them); this script only knows the manifest.
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('crypto');
 
 const P = require('./lib/profile');
+const { inspectCleanup } = require('./lib/manifest');
 
 let ROOT;
 try {
@@ -33,9 +36,9 @@ const args = process.argv.slice(2);
 const onlyLeftovers = args.includes('--leftovers');
 const asJson = args.includes('--json');
 
-function read(file) {
+function read(file, encoding = 'utf8') {
   try {
-    return fs.readFileSync(file, 'utf8');
+    return fs.readFileSync(file, encoding);
   } catch {
     return null;
   }
@@ -98,35 +101,36 @@ function short(text, max) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+function reportApproved(dir, reportBytes) {
+  const quality = path.join(dir, 'quality', 'report');
+  let attempts;
+  try {
+    attempts = fs.readdirSync(quality, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  const latest = attempts
+    .filter((entry) => entry.isDirectory() && /^attempt-[1-9]\d*$/.test(entry.name))
+    .map((entry) => entry.name)
+    .sort((a, b) => Number(b.slice(8)) - Number(a.slice(8)))[0];
+  if (!latest) return false;
+  const record = read(path.join(quality, latest, 'approval.md'));
+  if (!record || !/^Status: APPROVED\s*$/m.test(record)) return false;
+  const hash = createHash('sha256').update(reportBytes).digest('hex');
+  return record.match(/^SHA-256: ([0-9a-f]{64})\s*$/m)?.[1] === hash;
+}
+
 function describe(name) {
   const dir = path.join(RUNS, name);
   const brief = read(path.join(dir, 'brief.md'));
-  const report = read(path.join(dir, 'report.md'));
+  const reportBytes = read(path.join(dir, 'report.md'), null);
+  const report = reportBytes?.toString('utf8');
   const published = read(path.join(dir, 'published.md'));
-  let manifest = null;
-  try {
-    manifest = JSON.parse(read(path.join(dir, 'manifest.json')));
-  } catch {
-    manifest = null;
-  }
-
-  let data = 'none';
-  let leftover = false;
-  if (manifest && (manifest.entities ?? []).length > 0) {
-    if (!manifest.teardown) {
-      data = `LEFT ${manifest.entities.length}`;
-      leftover = true;
-    } else if ((manifest.teardown.failed ?? []).length > 0) {
-      data = `FAILED ${manifest.teardown.failed.length}`;
-      leftover = true;
-    } else {
-      data = 'cleaned';
-    }
-  }
+  const { env, data, leftover } = inspectCleanup(dir);
 
   let state = 'no brief';
   if (report)
-    state = /reviewed by:\s*_pending_/i.test(report) ? 'to review' : 'reviewed';
+    state = reportApproved(dir, reportBytes) ? 'reviewed' : 'to review';
   else if (brief)
     state = fs.existsSync(path.join(dir, 'session-log.md'))
       ? 'unfinished'
@@ -136,7 +140,7 @@ function describe(name) {
     run: name,
     mode: short(tableValue(brief, 'Mode'), 12),
     env: short(
-      (manifest ? manifest.env || manifest.namespace : '') ||
+      env ||
         tableValue(brief, 'Environment') ||
         tableValue(brief, 'Namespace'),
       40
@@ -202,7 +206,7 @@ runs.forEach((r) => console.log(line(columns.map(([key]) => r[key]))));
 
 const left = runs.filter((r) => r.leftover);
 if (left.length > 0) {
-  console.log('\nSeeded data still on an environment. To delete it:');
+  console.log('\nSeeded data remains or cleanup is unverified. To retry cleanup:');
   left.forEach((r) =>
     console.log(
       `  "${path.join(__dirname, 'seed.sh')}" ${r.env || '<ENV>'} qa-runs/${r.run} teardown`

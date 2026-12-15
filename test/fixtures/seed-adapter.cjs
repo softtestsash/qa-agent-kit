@@ -17,6 +17,8 @@ if (step === 'teardown') {
   if (mode === 'empty-teardown') manifest.teardown = {};
   if (mode === 'unrecorded-teardown') manifest.teardown = { deleted: [], failed: [] };
   if (mode === 'missing-teardown') delete manifest.teardown;
+  if (mode === 'duplicate-outcome') manifest.teardown.deleted[1] = manifest.teardown.deleted[0];
+  if (mode === 'unknown-outcome') manifest.teardown.deleted[0] = { id: 'unknown' };
 } else manifest.entities.push({ kind: 'widget', id: String(manifest.entities.length + 1), name: `${runTag} widget` });
 if (mode === 'wrong-env') manifest.env = 'STAGING-B';
 if (mode === 'wrong-tag') manifest.runTag = 'OTHER-RUN';

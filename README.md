@@ -64,7 +64,7 @@ Set up qa-agent-kit for this project. Read and follow /path/to/qa-agent-kit/skil
 
 Setup detects your assistant host and automation conventions, asks when it needs clarification, and creates the project’s `.qa-kit/` folder. Give it the staging URL, login method and test roles, and review the app notes it drafts. It saves your host and reviewer preferences in the profile and updates a managed block in `CLAUDE.md` or `AGENTS.md`, preserving existing project instructions outside that block.
 
-Setup checks that a separate reviewer can flag errors in a sample draft and approve the corrected version. Claude Code and Codex have bundled reviewer integrations. Setup can record Copilot, Grok or another host as a preference. If the selected reviewer is unsupported or unavailable, document handoffs stay on hold and the kit keeps your provider selection. The live review loop passed in Codex. Claude Code plugin validation passed, and authentication remains untested. [Host and reviewer setup](skills/setup/references/host-capabilities.md).
+Setup checks that a separate reviewer can flag errors in a sample draft and approve the corrected version. It also checks that the current host can start a tester and send it a follow-up. If either capability is unavailable, the workflows that depend on it stay on hold. The live review loop passed in Codex. Claude Code plugin validation passed, and authentication remains untested. [Host and reviewer setup](skills/setup/references/host-capabilities.md).
 
 ### Recommended project setup
 
@@ -80,7 +80,7 @@ On a host with independent review available, you can plan tests and run browser 
 
 Start with the flow you want to test first. Share the project notes and configuration with the team, and keep credentials in your existing local or environment-based setup. See the [project profile reference](docs/profile-contract.md) for configuration details.
 
-Browser runs use `playwright-cli` with Chrome or Chromium, including in Cypress projects. Setup checks what’s available. If the CLI is missing, install it in the project with `npm install -D @playwright/cli`. [Playwright CLI package](https://www.npmjs.com/package/@playwright/cli).
+Browser runs require Google Chrome and `playwright-cli`, including in Cypress projects. Setup checks both. If the CLI is missing, install it in the project with `npm install -D @playwright/cli`. [Playwright CLI package](https://www.npmjs.com/package/@playwright/cli).
 
 ## Contributing and license
 

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('crypto');
 const { project, kit } = require('./helpers/project');
 
 test('offline reference project: validate, initialize, seed, inspect leftovers, teardown and scrub', (t) => {
@@ -27,4 +28,28 @@ test('offline reference project: validate, initialize, seed, inspect leftovers, 
   run('scrub.sh', [dir]);
   assert.deepEqual(JSON.parse(run('runs.sh', ['--leftovers', '--json'])), []);
   assert.deepEqual(JSON.parse(run('runs.sh', ['--json'])), []); // no brief: omitted after cleanup
+});
+
+test('run status requires a matching approval from the latest report attempt', (t) => {
+  const f = project(t);
+  const dir = 'qa-runs/review-example';
+  const report = '# Report\r\n\r\nNo issues observed.\r\n';
+  const status = () => {
+    const result = f.run('runs.sh', ['--json']);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout)[0].state;
+  };
+  const hash = createHash('sha256').update(report).digest('hex');
+  const approval = `Status: APPROVED\nDocument: ${dir}/report.md\nSHA-256: ${hash}\n`;
+  f.write(`${dir}/report.md`, report);
+  assert.equal(status(), 'to review');
+  f.write(`${dir}/quality/report/attempt-9/approval.md`, approval);
+  assert.equal(status(), 'reviewed');
+  f.write(`${dir}/report.md`, 'Changed report\n');
+  assert.equal(status(), 'to review');
+  f.write(`${dir}/report.md`, report);
+  f.write(`${dir}/quality/report/attempt-10/round-1-review.md`, 'Verdict: REVISE\n');
+  assert.equal(status(), 'to review');
+  f.write(`${dir}/quality/report/attempt-10/approval.md`, approval.replace('APPROVED', 'HELD'));
+  assert.equal(status(), 'to review');
 });
